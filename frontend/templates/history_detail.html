@@ -1,0 +1,94 @@
+<section class="card history-detail">
+  <h2 class="card-header">Chi tiết lịch sử nén ảnh</h2>
+
+  <p class="history-meta"><strong>Người dùng:</strong> {{ history.username }}</p>
+  <p class="history-meta"><strong>Thời gian:</strong> {{ history.timestamp.strftime('%Y-%m-%d %H:%M:%S') if history.timestamp else '' }}</p>
+
+  <div class="images">
+    <div class="image-card">
+      <h3>Ảnh gốc</h3>
+      <img src="{{ history.originalImage.filePath }}" alt="Ảnh gốc">
+      <p>
+        Tên file: {{ history.originalImage.fileName }}<br>
+        Kích thước: {{ history.originalImage.fileSize|format_bytes }}
+      </p>
+    </div>
+
+    <div class="image-card">
+      <h3>Ảnh sau nén</h3>
+      {% if history.compressedImage.filePath %}
+        <img src="{{ history.compressedImage.filePath }}" alt="Ảnh sau nén">
+        <p>
+          Tên file: {{ history.compressedImage.fileName }}<br>
+          Kích thước: {{ history.compressedImage.fileSize|format_bytes }}
+        </p>
+      {% else %}
+        <p>Không có ảnh đầu ra (mô phỏng).</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <h3 class="history-detail-title">Bảng phân tích chi tiết</h3>
+  <table id="metrics">
+    <thead>
+      <tr>
+        <th>Chỉ số</th>
+        <th>Giá trị</th>
+        <th>Ghi chú</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Dung lượng gốc</td>
+        <td>{{ history.originalImage.fileSize|format_bytes }}</td>
+        <td>Kích thước file ảnh ban đầu.</td>
+      </tr>
+      <tr>
+        <td>Dung lượng sau nén</td>
+        <td>
+          {% if history.compressedImage.fileSize is not none %}
+            {{ history.compressedImage.fileSize|format_bytes }}
+          {% else %}
+            N/A
+          {% endif %}
+        </td>
+        <td>Kích thước file sau khi áp dụng thuật toán.</td>
+      </tr>
+      <tr>
+        <td>Dung lượng đã giảm</td>
+        <td>
+          {% if history.compressedImage.fileSize is not none and history.compressedImage.fileSize < history.originalImage.fileSize %}
+            {{ (history.originalImage.fileSize - history.compressedImage.fileSize)|format_bytes }}
+          {% else %}
+            0 Bytes
+          {% endif %}
+        </td>
+        <td>Chênh lệch giữa dung lượng gốc và sau nén.</td>
+      </tr>
+      <tr>
+        <td>Tỷ lệ nén (Ratio)</td>
+        <td>{{ history.compressionRatio if history.compressionRatio is not none else 'N/A' }}</td>
+        <td>Tỷ lệ = (Gốc) / (Nén). Càng cao, nén càng hiệu quả.</td>
+      </tr>
+      <tr>
+        <td>Thuật toán nén</td>
+        <td>{{ history.compressionMethod }}</td>
+        <td>Phương pháp được sử dụng cho lần nén này.</td>
+      </tr>
+      <tr>
+        <td>Kiểu nén</td>
+        <td>{{ history.compressionType }}</td>
+        <td>Lossy hoặc Lossless.</td>
+      </tr>
+      <tr>
+        <td>Mức chất lượng (Quality)</td>
+        <td>{{ history.quality if history.quality is not none else 'Không áp dụng' }}</td>
+        <td>Áp dụng cho VQ.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="history-detail-actions">
+    <button type="button" class="btn history-close-btn">Đóng</button>
+  </div>
+</section>

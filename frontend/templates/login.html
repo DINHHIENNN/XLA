@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Nhập - Nén Ảnh</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('index') }}" class="nav-logo">
+                <img src="{{ url_for('static', filename='logo.svg') }}" alt="Logo" class="logo-icon">
+                <span>ImageCompressor</span>
+            </a>
+            <ul class="nav-menu">
+                {% if current_user.is_authenticated %}
+                    {% if current_user.role in ['admin','manager'] %}
+                        <li><a class="nav-link" href="{{ url_for('user_management') }}">Quản lý Người dùng</a></li>
+                    {% endif %}
+                    <li class="nav-user-wrapper">
+                        <button type="button" class="nav-user-toggle">
+                            <span class="user-avatar">{{ current_user.username[0]|upper }}</span>
+                            <span class="user-name">{{ current_user.username }}</span>
+                        </button>
+                        <div class="nav-user-dropdown">
+                            <a href="{{ url_for('profile') }}">Xem thông tin</a>
+                            <a href="{{ url_for('logout') }}">Đăng Xuất</a>
+                        </div>
+                    </li>
+                {% else %}
+                    <li><a class="nav-link active" href="{{ url_for('login') }}">Đăng Nhập</a></li>
+                    <li><a class="nav-link" href="{{ url_for('register') }}">Đăng Ký</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </header>
+
+    <main class="container auth-container">
+        <div class="auth-card">
+            <h2>Đăng Nhập</h2>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            <form method="POST" action="{{ url_for('login') }}">
+                <div class="form-group">
+                    <label for="username">Tên đăng nhập</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Mật khẩu</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <button type="submit" class="btn">Đăng Nhập</button>
+            </form>
+            <p class="auth-switch">Chưa có tài khoản? <a href="{{ url_for('register') }}">Đăng ký tại đây</a></p>
+        </div>
+    </main>
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-contact">
+                <div class="footer-item">
+                    <div class="footer-icon"><i class="fa-solid fa-location-dot"></i></div>
+                    <div class="footer-text">
+                        <div class="footer-label">Địa chỉ</div>
+                        <div class="footer-value">126 Nguyễn Thiện Thành, Phường 5, Trà Vinh</div>
+                    </div>
+                </div>
+                <div class="footer-item">
+                    <div class="footer-icon"><i class="fa-solid fa-phone"></i></div>
+                    <div class="footer-text">
+                        <div class="footer-label">Điện thoại</div>
+                        <div class="footer-value">0328666461</div>
+                    </div>
+                </div>
+                <div class="footer-item">
+                    <div class="footer-icon"><i class="fa-solid fa-envelope"></i></div>
+                    <div class="footer-text">
+                        <div class="footer-label">Email</div>
+                        <div class="footer-value">tranvinhhien@gmail.com</div>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-about">
+                <h4>Về hệ thống</h4>
+                <p>Trang đăng nhập vào hệ thống ImageCompressor để sử dụng các chức năng nén ảnh và quản lý lịch sử.</p>
+                <div class="footer-social">
+                    <a href="https://www.facebook.com/hien.tranvinh.587?locale=vi_VN" class="social-btn" aria-label="Facebook" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="https://github.com/DINHHIENNN" class="social-btn" aria-label="GitHub" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; {{ datetime.utcnow().year }} ImageCompressor.
+        </div>
+    </footer>
+</body>
+</html>

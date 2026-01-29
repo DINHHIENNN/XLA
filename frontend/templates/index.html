@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Image Compressor Pro - Demo Báo Cáo Nén Ảnh</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="nav-left">
+                <a href="{{ url_for('index') }}" class="nav-logo">
+                    <img src="{{ url_for('static', filename='logo.svg') }}" alt="Logo" class="logo-icon">
+                    <span>ImageCompressor</span>
+                </a>
+            </div>
+            <div class="nav-right">
+                <ul class="nav-menu">
+                    <li><a class="nav-link active" href="{{ url_for('index') }}">Trang Chủ</a></li>
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.role == 'admin' %}
+                            <li><a class="nav-link" href="{{ url_for('history') }}">Quản lý lịch sử nén</a></li>
+                        {% else %}
+                            <li><a class="nav-link" href="{{ url_for('history') }}">Lịch sử nén</a></li>
+                        {% endif %}
+                    {% endif %}
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.role in ['admin','manager'] %}
+                            <li><a class="nav-link" href="{{ url_for('user_management') }}">Quản lý Người dùng</a></li>
+                        {% endif %}
+                        <li class="nav-user-wrapper">
+                            <button type="button" class="nav-user-toggle">
+                                <span class="user-avatar">{{ current_user.username[0]|upper }}</span>
+                                <span class="user-name">{{ current_user.username }}</span>
+                            </button>
+                            <div class="nav-user-dropdown">
+                                <a href="{{ url_for('profile') }}">Xem thông tin</a>
+                                <a href="{{ url_for('logout') }}">Đăng Xuất</a>
+                            </div>
+                        </li>
+                    {% else %}
+                        <li><a class="nav-link" href="{{ url_for('login') }}">Đăng Nhập</a></li>
+                        <li><a class="nav-link" href="{{ url_for('register') }}">Đăng Ký</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+         {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alert-container">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        <section class="hero">
+            <div class="hero-shell">
+                <div class="hero-card">
+                    <h1 class="hero-title">Nén ẢNH</h1>
+                    <p class="hero-subtitle">Nén ảnh JPG,PNG,JPEG chất lượng tốt và dung lượng tối ưu</p>
+                    <input type="file" name="file" id="fileInput" accept="image/*" required hidden>
+                    <button type="button" id="chooseButton" class="big-upload-btn">Chọn ảnh</button>
+                    <p class="hero-drag-text">hoặc kéo ảnh vào đây</p>
+                    <p id="fileNameDisplay" class="file-name"></p>
+                </div>
+                <div class="hero-side">
+                    <form id="uploadForm" class="hero-form">
+                        <div class="form-group">
+                            <label for="compressionTypeSelect" style="font-weight: bold;">Loại nén</label>
+                            <select id="compressionTypeSelect">
+                                <option value="">-- Vui lòng chọn --</option>
+                                <option value="lossy">Nén Có Mất Dữ Liệu (Lossy)</option>
+                                <option value="lossless">Nén Không Mất Dữ Liệu (Lossless)</option>
+                            </select>
+                        </div>
+                        <div class="form-group hidden" id="methodGroup">
+                            <label for="methodSelect">Thuật toán nén</label>
+                            <select name="method" id="methodSelect">
+                                <!-- Options will be populated by JS -->
+                            </select>
+                        </div>
+                        <div class="form-group hidden" id="qualityControl">
+                            <label id="qualityLabel" for="quality">Chất lượng: <span id="qVal">75</span></label>
+                            <input type="range" id="quality" name="quality" min="10" max="95" value="75">
+                        </div>
+                        <button type="submit" class="big-upload-btn">Bắt đầu nén</button>
+                        <p id="uploadStatus" class="upload-status"></p>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <div class="main-card">
+            <section class="card hidden" id="result">
+                <h2 class="card-header">Kết Quả Phân Tích</h2>
+                <div class="images">
+                    <div class="image-card">
+                        <h3>Ảnh Gốc</h3>
+                        <img id="origImg" src="" alt="Original">
+                        <p id="origSize"></p>
+                    </div>
+                    <div class="image-card">
+                        <h3>Ảnh Sau Nén</h3>
+                        <img id="outImg" src="" alt="Compressed" style="text-align:center;">
+                        <p id="outSize"></p>
+                        <a id="downloadLink" href="#" class="btn small hidden" style="margin-top:0.5rem;">Tải xuống ảnh đã nén</a>
+                    </div>
+                </div>
+                <h3>Bảng So Sánh Chi Tiết</h3>
+                <table id="metrics">
+                    <thead>
+                        <tr>
+                            <th>Chỉ Số</th>
+                            <th>Giá Trị</th>
+                            <th>Ghi Chú</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Dung lượng gốc</td>
+                            <td id="metricOrigSize"></td>
+                            <td>Kích thước file ảnh ban đầu.</td>
+                        </tr>
+                        <tr>
+                            <td>Dung lượng sau nén</td>
+                            <td id="metricOutSize"></td>
+                            <td>Kích thước file sau khi áp dụng thuật toán.</td>
+                        </tr>
+                        <tr>
+                            <td>Dung lượng đã giảm</td>
+                            <td id="metricSaved"></td>
+                            <td>Chênh lệch giữa dung lượng gốc và sau nén.</td>
+                        </tr>
+                        <tr>
+                            <td>Tỷ lệ nén (Ratio)</td>
+                            <td id="ratio"></td>
+                            <td>Tỷ lệ = (Gốc) / (Nén). Càng cao, nén càng hiệu quả.</td>
+                        </tr>
+                        <tr>
+                            <td>Mức chất lượng (Quality)</td>
+                            <td id="qualityUsed"></td>
+                            <td>Áp dụng cho Lượng tử hóa véc-tơ (VQ).</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    </main>
+    <script src="{{ url_for('static', filename='main.js') }}"></script>
+    <script src="{{ url_for('static', filename='nav.js') }}"></script>
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-contact">
+                <div class="footer-item">
+                    <div class="footer-icon"><i class="fa-solid fa-location-dot"></i></div>
+                    <div class="footer-text">
+                        <div class="footer-label">Địa chỉ</div>
+                        <div class="footer-value">126 Nguyễn Thiện Thành, Phường 5, Trà Vinh</div>
+                    </div>
+                </div>
+                <div class="footer-item">
+                    <div class="footer-icon"><i class="fa-solid fa-phone"></i></div>
+                    <div class="footer-text">
+                        <div class="footer-label">Điện thoại</div>
+                        <div class="footer-value">0328666461</div>
+                    </div>
+                </div>
+                <div class="footer-item">
+                    <div class="footer-icon"><i class="fa-solid fa-envelope"></i></div>
+                    <div class="footer-text">
+                        <div class="footer-label">Email</div>
+                        <div class="footer-value">tranvinhhien@gmail.com</div>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-about">
+                <h4>Tác giả</h4>
+                <p>Nguyễn Trường Vũ<br>Trần Dinh Hiển<br>Đào Công Hoàng Lam</p>
+                <div class="footer-social">
+                    <a href="https://www.facebook.com/hien.tranvinh.587?locale=vi_VN" class="social-btn" aria-label="Facebook" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="https://github.com/DINHHIENNN" class="social-btn" aria-label="GitHub" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; {{ datetime.utcnow().year }} ImageCompressor.
+        </div>
+    </footer>
+</body>
+</html>

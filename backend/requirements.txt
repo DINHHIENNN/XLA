@@ -1,0 +1,6 @@
+Flask
+Pillow
+flask-pymongo[srv]
+Flask-Login
+Flask-Bcrypt
+python-dotenv

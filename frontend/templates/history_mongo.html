@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch Sử Nén Ảnh</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="nav-left">
+                <a href="{{ url_for('index') }}" class="nav-logo">
+                    <img src="{{ url_for('static', filename='logo.svg') }}" alt="Logo" class="logo-icon">
+                    <span>ImageCompressor</span>
+                </a>
+            </div>
+            <div class="nav-right">
+                <ul class="nav-menu">
+                    <li><a class="nav-link" href="{{ url_for('index') }}">Trang Chủ</a></li>
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.role == 'admin' %}
+                            <li><a class="nav-link active" href="{{ url_for('history') }}">Quản lý lịch sử nén</a></li>
+                        {% else %}
+                            <li><a class="nav-link active" href="{{ url_for('history') }}">Lịch sử nén</a></li>
+                        {% endif %}
+                        {% if current_user.role in ['admin','manager'] %}
+                            <li><a class="nav-link" href="{{ url_for('user_management') }}">Quản lý Người dùng</a></li>
+                        {% endif %}
+                        <li class="nav-user-wrapper">
+                            <button type="button" class="nav-user-toggle">
+                                <span class="user-avatar">{{ current_user.username[0]|upper }}</span>
+                                <span class="user-name">{{ current_user.username }}</span>
+                            </button>
+                            <div class="nav-user-dropdown">
+                                <a href="{{ url_for('profile') }}">Xem thông tin</a>
+                                <a href="{{ url_for('logout') }}">Đăng Xuất</a>
+                            </div>
+                        </li>
+                    {% else %}
+                        <li><a class="nav-link" href="{{ url_for('login') }}">Đăng Nhập</a></li>
+                        <li><a class="nav-link" href="{{ url_for('register') }}">Đăng Ký</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alert-container">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <h2>
+            {% if current_user.role == 'admin' %}
+                Quản lý lịch sử nén ảnh
+            {% else %}
+                Lịch Sử Nén Ảnh
+            {% endif %}
+        </h2>
+
+        {% if current_user.role == 'admin' %}
+            <p>Bạn đang xem với tư cách Quản trị viên. Dưới đây là lịch sử của tất cả người dùng.</p>
+
+            <!-- Bộ lọc lịch sử cho admin -->
+            <form method="get" action="{{ url_for('history') }}" class="history-filter">
+                <div class="filter-row">
+                    <div class="form-group">
+                        <label for="filterUser">Người dùng</label>
+                        <select id="filterUser" name="user">
+                            <option value="">Tất cả</option>
+                            {% for u in user_options %}
+                                <option value="{{ u }}" {% if user_filter == u %}selected{% endif %}>{{ u }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="filterStart">Từ ngày</label>
+                        <input type="date" id="filterStart" name="start" value="{{ start_date }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="filterEnd">Đến ngày</label>
+                        <input type="date" id="filterEnd" name="end" value="{{ end_date }}">
+                    </div>
+                    <div class="form-group" style="align-self:flex-end;">
+                        <button type="submit" class="btn small">Lọc</button>
+                    </div>
+                </div>
+            </form>
+        {% else %}
+            <p>Đây là lịch sử các lần nén ảnh của bạn.</p>
+        {% endif %}
+
+        <div class="history-table-container">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        {% if current_user.role == 'admin' %}
+                            <th>Người Dùng</th>
+                        {% endif %}
+                        <th>Tên File Gốc</th>
+                        <th>Kích Thước Gốc</th>
+                        <th>Kích Thước Sau Nén</th>
+                        <th>Dung lượng đã giảm</th>
+                        <th>Phương Pháp</th>
+                        <th>Kiểu Nén</th>
+                        <th>Tỉ Lệ Nén</th>
+                        <th>Thời Gian</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for history in histories %}
+                    <tr>
+                        {% if current_user.role == 'admin' %}
+                            <td>{{ history.username }}</td>
+                        {% endif %}
+                        <td>{{ history.originalImage.fileName }}</td>
+                        <td>{{ history.originalImage.fileSize|format_bytes }}</td>
+                        <td>
+                            {% if history.compressedImage.fileSize is not none %}
+                                {{ history.compressedImage.fileSize|format_bytes }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if history.compressedImage.fileSize is not none and history.compressedImage.fileSize < history.originalImage.fileSize %}
+                                {{ (history.originalImage.fileSize - history.compressedImage.fileSize)|format_bytes }}
+                            {% else %}
+                                0 Bytes
+                            {% endif %}
+                        </td>
+                        <td>{{ history.compressionMethod }}</td>
+                        <td>{{ history.compressionType }}</td>
+                        <td>{{ history.compressionRatio }}</td>
+                        <td>{{ history.timestamp|vn_datetime }}</td>
+                        <td class="action-cell">
+                            <button type="button"
+                                    class="icon-btn view-detail-btn"
+                                    title="Xem chi tiết"
+                                    data-id="{{ history._id }}">
+                                👁
+                            </button>
+                            <form method="post"
+                                  action="{{ url_for('delete_history', history_id=history._id) }}"
+                                  style="display:inline;"
+                                  onsubmit="return confirm('Bạn có chắc muốn xóa bản ghi này?');">
+                                <button type="submit" class="icon-btn danger" title="Xóa bản ghi">🗑</button>
+                            </form>
+                            {% if current_user.role == 'admin' %}
+                                <a href="{{ url_for('edit_history', history_id=history._id) }}"
+                                   class="icon-btn"
+                                   title="Sửa bản ghi">
+                                    ✏️
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="{{ 9 if current_user.role == 'admin' else 8 }}" style="text-align: center;">Không có lịch sử nào.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Links -->
+        <div class="pagination">
+            {% set total_pages = (total / per_page)|round(0, 'ceil')|int %}
+            {% if page > 1 %}
+                <a href="{{ url_for('history', page=page-1) }}">&laquo; Trang Trước</a>
+            {% endif %}
+            <span>Trang {{ page }} của {{ total_pages }}.</span>
+            {% if page < total_pages %}
+                <a href="{{ url_for('history', page=page+1) }}">Trang Tiếp &raquo;</a>
+            {% endif %}
+        </div>
+    </main>
+
+    <!-- Modal hiển thị chi tiết (dùng chung style với modal quản lý người dùng) -->
+    <div class="umodal-backdrop" id="historyModalBackdrop">
+        <button type="button" class="umodal-close" id="historyModalClose">×</button>
+        <div id="historyModalBody"></div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const backdrop = document.getElementById('historyModalBackdrop');
+        const closeBtn = document.getElementById('historyModalClose');
+        const modalBody = document.getElementById('historyModalBody');
+
+        document.querySelectorAll('.view-detail-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                fetch(`/history_detail/${btn.getAttribute('data-id')}`)
+                    .then(res => res.text())
+                    .then(html => {
+                        modalBody.innerHTML = html;
+                        backdrop.classList.add('active');
+
+                        // Gắn sự kiện cho nút "Đóng" ở cuối form chi tiết
+                        const bottomClose = modalBody.querySelector('.history-close-btn');
+                        if (bottomClose) {
+                            bottomClose.addEventListener('click', closeModal);
+                        }
+                    });
+            });
+        });
+
+        function closeModal() {
+            backdrop.classList.remove('active');
+            modalBody.innerHTML = '';
+        }
+
+        closeBtn.addEventListener('click', closeModal);
+
+        backdrop.addEventListener('click', function(e) {
+            if (e.target === backdrop) {
+                closeModal();
+            }
+        });
+    });
+    </script>
+    <script src="{{ url_for('static', filename='nav.js') }}"></script>
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-contact">
+                <div class="footer-item">
+                    <div class="footer-icon"><i class="fa-solid fa-location-dot"></i></div>
+                    <div class="footer-text">
+                        <div class="footer-label">Địa chỉ</div>
+                        <div class="footer-value">126 Nguyễn Thiện Thành, Phường 5, Trà Vinh</div>
+                    </div>
+                </div>
+                <div class="footer-item">
+                    <div class="footer-icon"><i class="fa-solid fa-phone"></i></div>
+                    <div class="footer-text">
+                        <div class="footer-label">Điện thoại</div>
+                        <div class="footer-value">0328666461</div>
+                    </div>
+                </div>
+                <div class="footer-item">
+                    <div class="footer-icon"><i class="fa-solid fa-envelope"></i></div>
+                    <div class="footer-text">
+                        <div class="footer-label">Email</div>
+                        <div class="footer-value">tranvinhhien@gmail.com</div>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-about">
+                <h4>Tác giả</h4>
+                <p>Nguyễn Trường Vũ<br>Trần Dinh Hiển<br>Đào Công Hoàng Lam</p>
+                <div class="footer-social">
+                    <a href="https://www.facebook.com/hien.tranvinh.587?locale=vi_VN" class="social-btn" aria-label="Facebook" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="https://github.com/DINHHIENNN" class="social-btn" aria-label="GitHub" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; {{ datetime.utcnow().year }} ImageCompressor.
+        </div>
+    </footer>
+</body>
+</html>
